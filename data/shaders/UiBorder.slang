@@ -34,8 +34,9 @@ struct Fragment
 StructuredBuffer<Border> g_Elems: register(t0, space0);
 
 [[shader("vertex")]]
-Fragment vs_main(uint id: SV_VertexID, uint instance: SV_InstanceID)
+Fragment vs_main(uint id: SV_VertexID, uint instanceOffset: SV_InstanceID, uint baseInstance: SV_StartInstanceLocation)
 {
+	uint instance = baseInstance + instanceOffset;
 	Fragment f;
 	f.HalfSize = 0.5 * g_Elems[instance].Bounds.zw;
 	float2 offset = g_Elems[instance].Bounds.zw * g_Offset[id];

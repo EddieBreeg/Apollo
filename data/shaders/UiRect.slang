@@ -29,8 +29,9 @@ struct Fragment
 };
 
 [[shader("vertex")]]
-Fragment vs_main(uint id: SV_VertexID, uint instance: SV_InstanceID)
+Fragment vs_main(uint id: SV_VertexID, uint instanceOffset: SV_InstanceID, uint baseInstance: SV_StartInstanceLocation)
 {
+	uint instance = baseInstance + instanceOffset;
 	float2 offset = g_Elems[instance].Bounds.zw * g_Offset[id];
 	float2 halfSize = 0.5 * g_Elems[instance].Bounds.zw;
 	
