@@ -27,9 +27,8 @@ namespace apollo {
 	}
 
 	template <class T>
-	constexpr void Swap(T& a, T& b) noexcept requires(
-		std::is_trivially_move_assignable_v<T> &&
-		!(requires { a.swap(b); } || requires { a.Swap(b); }))
+	constexpr void Swap(T& a, T& b) noexcept
+		requires(std::is_trivially_move_assignable_v<T> && !requires { a.swap(b); })
 	{
 		T temp{ std::move(a) };
 		a = std::move(b);
@@ -54,7 +53,10 @@ namespace apollo {
 	};
 
 	template <class T>
-	concept NoThrowSwappable = noexcept(Swap(std::declval<T&>(), std::declval<T&>()));
+	concept NoThrowSwappable = requires(T & a, T& b)
+	{
+		noexcept(Swap(a, b));
+	};
 
 	struct PointerDiff
 	{
