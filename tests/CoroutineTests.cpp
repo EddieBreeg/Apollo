@@ -4,8 +4,13 @@
 #define CORO_TEST(name) TEST_CASE(name, "[coroutine]")
 
 namespace {
+	template <bool EagerStart>
+	using InitSuspendType = std::conditional_t<EagerStart, std::suspend_never, std::suspend_always>;
+
+	using apollo::coro::Coroutine, apollo::coro::PromiseBase;
+
 	template <class T, bool EagerStart = false>
-	struct P1 : public apollo::coro::NoopPromise<EagerStart>
+	struct P1 : public PromiseBase<P1<T, EagerStart>, InitSuspendType<EagerStart>>
 	{
 		T m_Res{};
 
@@ -15,6 +20,7 @@ namespace {
 			m_Res = val;
 			return {};
 		}
+		void unhandled_exception() const noexcept {}
 	};
 
 	apollo::coro::Coroutine<P1<int>> C1()
@@ -43,7 +49,7 @@ namespace apollo::coro::ut {
 		CHECK(!noop());
 	}
 
-	CORO_TEST("Yield 1, return 2")
+	CORO_TEST("Yield 1 then return 2")
 	{
 		auto coro = C1();
 		REQUIRE(!coro.IsDone());
@@ -62,6 +68,7 @@ namespace apollo::coro::ut {
 		CHECK(coro->m_Res == 0);
 		REQUIRE(coro());
 		CHECK(coro->m_Res == 1);
+		CHECK(coro.IsDone());
 	}
 
 	CORO_TEST("Reset to null")

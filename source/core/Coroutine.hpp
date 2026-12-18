@@ -135,34 +135,27 @@ namespace apollo::coro {
 	};
 
 	/**
-	 * \brief Utility promise type which does nothing.
-	 * \tparam EagerStart: Whether the coroutine should be started immediately or suspended upon
-	 * creation.
-	 */
-	template <bool EagerStart = false>
-	struct NoopPromise
+	* \short Base promise type, which uses CRTP
+	* \tparam P: The underlying promise type
+	* \tparam InitSuspendType: The return type for \ref initial_suspend()
+	*/
+	template <class P, class InitSuspendType = std::suspend_always>
+	struct PromiseBase
 	{
-		Coroutine<NoopPromise> get_return_object() noexcept
+		using HandleType = std::coroutine_handle<P>;
+		/// Builds the coroutine object
+		Coroutine<P> get_return_object() noexcept
 		{
-			return Coroutine{ std::coroutine_handle<NoopPromise>::from_promise(*this) };
-		}
-		template <class To>
-		Coroutine<To> get_return_object() noexcept
-		{
-			return Coroutine<To>{ std::coroutine_handle<To>::from_promise(*this) };
+			return Coroutine<P>{ HandleType::from_promise(static_cast<P&>(*this)) };
 		}
 
-		void unhandled_exception() const noexcept {}
-
-		using InitialSuspendType = std::
-			conditional_t<EagerStart, std::suspend_never, std::suspend_always>;
-		InitialSuspendType initial_suspend() const noexcept { return {}; }
-		std::suspend_always final_suspend() const noexcept { return {}; }
-
-		template <class T>
-		std::suspend_always yield_value(T&&) const noexcept
+		/// Returns an object to await on at the start of the coroutine
+		InitSuspendType initial_suspend() const noexcept
+		requires(std::is_nothrow_default_constructible_v<InitSuspendType>)
 		{
 			return {};
 		}
+		/// Called at the very end of the coroutine
+		std::suspend_always final_suspend() const noexcept { return {}; }
 	};
 } // namespace apollo::coro

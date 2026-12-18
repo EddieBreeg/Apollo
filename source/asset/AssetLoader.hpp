@@ -131,7 +131,7 @@ namespace apollo {
 	/**
 	 * \brief Asset coroutine promise type, used internally by AssetTask
 	 */
-	class AssetPromise : public coro::NoopPromise<>
+	class AssetPromise : public coro::PromiseBase<AssetPromise>
 	{
 	public:
 		using HandleType = std::coroutine_handle<AssetPromise>;
@@ -153,7 +153,7 @@ namespace apollo {
 		}
 		[[nodiscard]] EAssetLoadResult GetResult() const noexcept { return m_Result; }
 
-		bool await_ready() const noexcept { return m_Result != EAssetLoadResult::TryAgain; }
+		void unhandled_exception() const noexcept {}
 
 	private:
 		template <Asset A>
